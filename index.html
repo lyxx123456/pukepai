@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三角洲扑克牌收集器</title>
+<link rel="manifest" id="manifestLink">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="扑克收集器">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --card-radius: 12px;
+    --transition-smooth: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1d1d1f;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.95), transparent 35%),
+      radial-gradient(circle at 80% 10%, rgba(210, 235, 255, 0.7), transparent 38%),
+      linear-gradient(180deg, #f5f5f7 0%, #eef0f3 100%);
+    background-attachment: fixed;
+    padding-bottom: 60px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 顶部导航 */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(245, 245, 247, 0.72);
+    border-bottom: 1px solid rgba(210, 210, 215, 0.35);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    padding: 16px 24px;
+  }
+
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-right: auto;
+    white-space: nowrap;
+    color: #1d1d1f;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 180px;
+    max-width: 280px;
+    position: relative;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 9px 14px 9px 38px;
+    border: 1px solid rgba(210, 210, 215, 0.6);
+    border-radius: 10px;
+    font-size: 14px;
+    color: #1d1d1f;
+    background: rgba(255, 255, 255, 0.8);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .search-box input:focus {
+    border-color: rgba(0, 122, 255, 0.5);
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.12);
+    background: #ffffff;
+  }
+
+  .search-box::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 17px;
+    height: 17px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.35-4.35'/></svg>") center/contain no-repeat;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.6);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(210, 210, 215, 0.4);
+  }
+
+  .btn {
+    padding: 7px 14px;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #1d1d1f;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .btn.active {
+    background: #ffffff;
+    color: #1d1d1f;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .btn-primary {
+    background: rgba(0, 122, 255, 0.1);
+    color: #007aff;
+    border: 1px solid rgba(0, 122, 255, 0.2);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover {
+    background: rgba(0, 122, 255, 0.18);
+    transform: translateY(-1px);
+  }
+
+  .count {
+    font-size: 11px;
+    color: #86868b;
+    margin-left: 5px;
+    font-weight: 400;
+  }
+
+  /* 主容器 */
+  .container {
+    max-width: 1200px;
+    margin: 28px auto 0;
+    padding: 0 24px;
+  }
+
+  .hint-bar {
+    max-width: 1200px;
+    margin: 0 auto 14px;
+    padding: 0 24px;
+    font-size: 12px;
+    color: #86868b;
+  }
+
+  /* 3D透视容器 */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    perspective: 1400px;
+    perspective-origin: center top;
+  }
+
+  /* 3D立体卡牌 */
+  .card {
+    aspect-ratio: 2 / 3;
+    border-radius: var(--card-radius);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    font-family: "Times New Roman", "Georgia", serif;
+    transform-style: preserve-3d;
+    will-change: transform, filter, opacity;
+    transition:
+      transform var(--transition-smooth),
+      box-shadow var(--transition-smooth),
+      filter var(--transition-smooth),
+      opacity var(--transition-smooth),
+      background var(--transition-smooth);
+    animation: cardSlideIn 0.45s ease-out both;
+
+    /* 多层阴影模拟卡片厚度与立体投影 */
+    background:
+      linear-gradient(155deg, rgba(255,255,255,0.98) 0%, rgba(249,250,252,0.96) 55%, rgba(244,246,249,0.98) 100%);
+    box-shadow:
+      0 1px 2px rgba(0,0,0,0.06),
+      0 4px 12px rgba(0,0,0,0.06),
+      0 14px 36px rgba(0,0,0,0.05),
+      inset 0 1px 0 rgba(255,255,255,0.9),
+      inset 0 -1px 0 rgba(220,225,232,0.7),
+      inset 0 0 0 1px rgba(0,0,0,0.03);
+  }
+
+  /* 细微纸纹纹理 */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><filter id='paperNoise'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.05 0'/></filter><rect width='200' height='200' filter='url(%23paperNoise)'/></svg>");
+    opacity: 0.7;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    z-index: 1;
+  }
+
+  /* 顶部高光层，增强3D光泽 */
+  .card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 45%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.45), transparent);
+    pointer-events: none;
+    z-index: 2;
+    transition: background var(--transition-smooth);
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 3;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px;
+    transform: translateZ(8px);
+  }
+
+  /* 悬停3D翘起效果 */
+  .card:hover {
+    transform: translateY(-8px) scale(1.02) rotateX(5deg) rotateY(-5deg);
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.07),
+      0 10px 26px rgba(0,0,0,0.09),
+      0 28px 72px rgba(0,0,0,0.08),
+      0 40px 100px rgba(0,0,0,0.04),
+      inset 0 1px 0 rgba(255,255,255,0.9),
+      inset 0 0 0 1px rgba(0,0,0,0.04);
+  }
+
+  .card:hover::after {
+    background: linear-gradient(180deg, rgba(255,255,255,0.58), transparent);
+  }
+
+  .card.pressing {
+    transform: scale(0.97) rotateX(0deg) rotateY(0deg);
+    transition: transform 0.12s ease;
+  }
+
+  /* 未收集：全灰度哑光质感 */
+  .card.uncollected {
+    background:
+      linear-gradient(155deg, rgba(203,213,225,0.95) 0%, rgba(148,163,184,0.9) 100%);
+    filter: grayscale(100%) brightness(0.92) contrast(0.9);
+    opacity: 0.9;
+  }
+
+  .card.uncollected::before {
+    opacity: 0.9;
+    mix-blend-mode: multiply;
+  }
+
+  .card.uncollected::after {
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent);
+  }
+
+  .card.uncollected .card-rank,
+  .card.uncollected .card-suit,
+  .card.uncollected .card-center {
+    color: #64748b !important;
+  }
+
+  /* 已收集：亮面+蓝边+通透感 */
+  .card.collected {
+    filter: none;
+    opacity: 1;
+    box-shadow:
+      0 1px 2px rgba(0,0,0,0.05),
+      0 4px 12px rgba(0,0,0,0.06),
+      0 14px 36px rgba(0,0,0,0.05),
+      0 0 0 1px rgba(0,122,255,0.25),
+      inset 0 1px 0 rgba(255,255,255,0.9),
+      inset 0 -1px 0 rgba(220,225,232,0.7);
+  }
+
+  .card.collected::after {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.5), transparent 60%),
+      linear-gradient(135deg, rgba(0,122,255,0.06), transparent 40%);
+  }
+
+  /* 牌面文字排版 */
+  .card-top,
+  .card-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .card-bottom {
+    transform: rotate(180deg);
+    align-self: flex-end;
+  }
+
+  .card-rank {
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+
+  .card-suit {
+    font-size: 20px;
+    margin-top: 3px;
+  }
+
+  .card-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  .suit-red { color: #ff3b30; }
+  .suit-black { color: #1d1d1f; }
+  .joker-red { color: #ff3b30; }
+  .joker-black { color: #1d1d1f; }
+
+  /* 空状态 */
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 24px;
+    color: #86868b;
+    font-size: 15px;
+  }
+
+  /* 弹窗 */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  }
+
+  .modal-mask.show { display: flex; }
+
+  .modal {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(210, 210, 215, 0.5);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+    box-shadow:
+      0 12px 40px rgba(0, 0, 0, 0.18),
+      0 24px 80px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    animation: modalPop 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #1d1d1f;
+  }
+
+  .modal-desc {
+    font-size: 14px;
+    color: #86868b;
+    margin-bottom: 20px;
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .modal-desc.center {
+    text-align: center;
+  }
+
+  .modal-preview {
+    width: 72px;
+    height: 108px;
+    margin: 0 auto 18px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    background: linear-gradient(155deg, rgba(255,255,255,0.98), rgba(249,250,252,0.96));
+  }
+
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+  }
+
+  .modal-btn {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #ffffff;
+  }
+
+  .modal-btn:hover { transform: translateY(-1px); }
+
+  .btn-cancel {
+    background: rgba(142, 142, 147, 0.85);
+    color: #ffffff;
+  }
+
+  .btn-cancel:hover { background: rgba(142, 142, 147, 0.95); }
+
+  .btn-confirm {
+    background: rgba(0, 122, 255, 0.92);
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+  }
+
+  .btn-confirm:hover { box-shadow: 0 6px 16px rgba(0, 122, 255, 0.35); }
+
+  .btn-confirm.danger {
+    background: rgba(255, 59, 48, 0.92);
+    box-shadow: 0 4px 12px rgba(255, 59, 48, 0.25);
+  }
+
+  .btn-confirm.danger:hover {
+    box-shadow: 0 6px 16px rgba(255, 59, 48, 0.35);
+  }
+
+  /* 高刷入场动画 */
+  @keyframes cardSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(18px) rotateX(3deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) rotateX(0);
+    }
+  }
+
+  @keyframes modalPop {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* 全设备保持6列，仅调整尺寸间距 */
+  @media (max-width: 900px) {
+    .cards-grid {
+      gap: 10px;
+    }
+    .card-inner { padding: 7px; }
+    .card-rank { font-size: 14px; }
+    .card-suit { font-size: 16px; }
+    .card-center { font-size: 34px; }
+  }
+
+  @media (max-width: 560px) {
+    .header-inner { gap: 10px; }
+    .title {
+      font-size: 18px;
+      width: 100%;
+      margin-bottom: 2px;
+    }
+    .header-actions {
+      width: 100%;
+      order: 4;
+    }
+    .btn-primary { flex: 1; }
+    .search-box {
+      max-width: none;
+      flex: 1 1 100%;
+      order: 3;
+    }
+    .btn-group { order: 2; }
+
+    .cards-grid {
+      gap: 6px;
+    }
+    .card { border-radius: 8px; }
+    .card-inner { padding: 4px; }
+    .card-rank { font-size: 10px; }
+    .card-suit { font-size: 11px; }
+    .card-center { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="title">三角洲扑克牌收集器</div>
+    <div class="header-actions">
+      <button class="btn-primary" id="shareBtn">分享进度</button>
+      <button class="btn-primary" id="addToHomeBtn">添加到桌面</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索牌面，如 A、K、10">
+    </div>
+    <div class="btn-group">
+      <button class="btn active" data-filter="all">全部<span class="count" id="countAll">54</span></button>
+      <button class="btn" data-filter="collected">已收集<span class="count" id="countCollected">0</span></button>
+      <button class="btn" data-filter="uncollected">未收集<span class="count" id="countUncollected">54</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="hint-bar">提示：点击未收集的牌可收集；长按已收集的牌可取消收集</div>
+  <div class="cards-grid" id="cardsGrid"></div>
+</div>
+
+<!-- 通用弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">确认收集</div>
+    <div class="modal-desc" id="modalDesc">确定要收集这张牌吗？</div>
+    <div id="modalContent"></div>
+    <div class="modal-btns">
+      <button class="modal-btn btn-cancel" id="btnCancel">取消</button>
+      <button class="modal-btn btn-confirm" id="btnConfirm">确认收集</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== 性能优化：全局定时器管理，防止内存泄漏 ==========
+  const timers = new Set();
+  function safeTimeout(fn, delay) {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, delay);
+    timers.add(id);
+    return id;
+  }
+  function clearSafeTimeout(id) {
+    clearTimeout(id);
+    timers.delete(id);
+  }
+  window.addEventListener('beforeunload', () => {
+    timers.forEach(id => clearTimeout(id));
+    timers.clear();
+  });
+
+  // ========== PWA 桌面快捷方式配置 ==========
+  (function initPWA() {
+    const iconSvg = encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="64" fill="#ffffff"/>
+        <text x="256" y="300" text-anchor="middle" font-size="220" fill="#1d1d1f">♠</text>
+        <text x="72" y="120" font-size="72" font-weight="bold" fill="#1d1d1f">A</text>
+        <text x="440" y="450" text-anchor="end" font-size="72" font-weight="bold" fill="#1d1d1f" transform="rotate(180 440 450)">A</text>
+      </svg>
+    `);
+    const iconUrl = `data:image/svg+xml;charset=utf-8,${iconSvg}`;
+
+    const manifest = {
+      name: "三角洲扑克牌收集器",
+      short_name: "扑克收集器",
+      start_url: location.href,
+      display: "standalone",
+      background_color: "#f5f5f7",
+      theme_color: "#f5f5f7",
+      icons: [
+        { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+        { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+      ]
+    };
+    const manifestUrl = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifest))}`;
+    document.getElementById('manifestLink').href = manifestUrl;
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      try {
+        const swCode = `
+          self.addEventListener('fetch', event => {
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      } catch (e) {}
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+
+    document.getElementById('addToHomeBtn').addEventListener('click', () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            showToast('已添加到桌面');
+          }
+          deferredPrompt = null;
+        });
+        return;
+      }
+
+      if (isIOS && isSafari) {
+        showInstallGuide('ios');
+        return;
+      }
+
+      showInstallGuide('other');
+    });
+
+    function showInstallGuide(type) {
+      const modal = document.getElementById('modalMask');
+      const title = document.getElementById('modalTitle');
+      const desc = document.getElementById('modalDesc');
+      const content = document.getElementById('modalContent');
+      const cancelBtn = document.getElementById('btnCancel');
+      const confirmBtn = document.getElementById('btnConfirm');
+
+      title.textContent = '添加到桌面';
+      desc.classList.remove('center');
+      
+      if (type === 'ios') {
+        desc.innerHTML = '请按以下步骤添加：<br>1. 点击浏览器底部的「分享」图标<br>2. 向下滑动，选择「添加到主屏幕」<br>3. 点击右上角「添加」即可';
+      } else {
+        desc.innerHTML = '请按以下步骤添加：<br>1. 点击浏览器右上角菜单（三个点）<br>2. 选择「添加到桌面」或「安装应用」<br>3. 确认后即可从桌面直接打开';
+      }
+
+      content.innerHTML = '';
+      cancelBtn.textContent = '我知道了';
+      confirmBtn.style.display = 'none';
+
+      modal.classList.add('show');
+    }
+
+    function showToast(text) {
+      const toast = document.createElement('div');
+      toast.textContent = text;
+      toast.style.cssText = `
+        position: fixed;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 20px;
+        background: rgba(0,0,0,0.75);
+        color: #fff;
+        border-radius: 999px;
+        font-size: 14px;
+        z-index: 2000;
+        animation: modalPop 0.25s ease;
+      `;
+      document.body.appendChild(toast);
+      safeTimeout(() => toast.remove(), 2000);
+    }
+  })();
+
+  // ========== 扑克牌核心数据 ==========
+  const suits = [
+    { key: 'spade', name: '黑桃', symbol: '♠', color: 'suit-black' },
+    { key: 'heart', name: '红桃', symbol: '♥', color: 'suit-red' },
+    { key: 'club', name: '梅花', symbol: '♣', color: 'suit-black' },
+    { key: 'diamond', name: '方块', symbol: '♦', color: 'suit-red' }
+  ];
+
+  const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+  const allCards = [];
+
+  // 严格按顺序：大王、小王 → 黑桃A-K → 红桃A-K → 梅花A-K → 方块A-K
+  allCards.push({
+    id: 'joker_big',
+    type: 'joker',
+    name: '大王',
+    symbol: '👑',
+    color: 'joker-red',
+    rank: '大王',
+    suit: ''
+  });
+
+  allCards.push({
+    id: 'joker_small',
+    type: 'joker',
+    name: '小王',
+    symbol: '🃏',
+    color: 'joker-black',
+    rank: '小王',
+    suit: ''
+  });
+
+  suits.forEach(suit => {
+    ranks.forEach(rank => {
+      allCards.push({
+        id: `${suit.key}_${rank}`,
+        type: 'normal',
+        name: `${suit.name}${rank}`,
+        suitName: suit.name,
+        suitSymbol: suit.symbol,
+        suitColor: suit.color,
+        rank: rank,
+        symbol: suit.symbol
+      });
+    });
+  });
+
+  const STORAGE_KEY = 'delta_card_collector';
+  const LONG_PRESS_DURATION = 500;
+
+  let collected = new Set();
+  let currentFilter = 'all';
+  let searchKeyword = '';
+  let pendingCardId = null;
+  let pendingMode = 'collect';
+  let pressTimer = null;
+  let isLongPressTriggered = false;
+
+  function loadData() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      collected = new Set(data);
+    } catch (e) {
+      collected = new Set();
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...collected]));
+  }
+
+  // ========== 渲染优化：单次渲染，事件委托避免重复绑定 ==========
+  function renderCards() {
+    const grid = document.getElementById('cardsGrid');
+
+    const filtered = allCards.filter(card => {
+      if (currentFilter === 'collected' && !collected.has(card.id)) return false;
+      if (currentFilter === 'uncollected' && collected.has(card.id)) return false;
+
+      if (searchKeyword) {
+        const kw = searchKeyword.toLowerCase();
+        const searchText = (card.name + card.rank + (card.suitName || '')).toLowerCase();
+
+        if (kw === '1' && card.rank === 'A') return true;
+        if (kw === 'da' && card.name.includes('大王')) return true;
+        if (kw === 'xiao' && card.name.includes('小王')) return true;
+
+        if (!searchText.includes(kw)) return false;
+      }
+
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="empty">没有找到符合条件的牌</div>';
+      return;
+    }
+
+    // 批量生成HTML，减少DOM操作次数
+    let html = '';
+    filtered.forEach((card, index) => {
+      const status = collected.has(card.id) ? 'collected' : 'uncollected';
+      const delay = index * 0.018;
+
+      if (card.type === 'joker') {
+        html += `
+          <div class="card ${status}" data-id="${card.id}" style="animation-delay: ${delay}s">
+            <div class="card-inner">
+              <div class="card-top">
+                <div class="card-rank ${card.color}">${card.rank}</div>
+              </div>
+              <div class="card-center ${card.color}">${card.symbol}</div>
+              <div class="card-bottom">
+                <div class="card-rank ${card.color}">${card.rank}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="card ${status}" data-id="${card.id}" style="animation-delay: ${delay}s">
+            <div class="card-inner">
+              <div class="card-top">
+                <div class="card-rank ${card.suitColor}">${card.rank}</div>
+                <div class="card-suit ${card.suitColor}">${card.suitSymbol}</div>
+              </div>
+              <div class="card-center ${card.suitColor}">${card.suitSymbol}</div>
+              <div class="card-bottom">
+                <div class="card-rank ${card.suitColor}">${card.rank}</div>
+                <div class="card-suit ${card.suitColor}">${card.suitSymbol}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    });
+
+    grid.innerHTML = html;
+  }
+
+  // ========== 事件委托：仅绑定一次父容器事件，永久生效，解决内存泄漏 ==========
+  function initCardEvents() {
+    const grid = document.getElementById('cardsGrid');
+
+    const getCardId = (e) => {
+      const card = e.target.closest('.card');
+      return card ? card.dataset.id : null;
+    };
+
+    const startPress = (e) => {
+      const id = getCardId(e);
+      if (!id) return;
+
+      isLongPressTriggered = false;
+      const card = e.target.closest('.card');
+      card?.classList.add('pressing');
+
+      clearSafeTimeout(pressTimer);
+      pressTimer = safeTimeout(() => {
+        isLongPressTriggered = true;
+        card?.classList.remove('pressing');
+        onLongPress(id);
+      }, LONG_PRESS_DURATION);
+    };
+
+    const endPress = (e) => {
+      clearSafeTimeout(pressTimer);
+      const card = e.target.closest('.card');
+      card?.classList.remove('pressing');
+    };
+
+    const handleClick = (e) => {
+      const id = getCardId(e);
+      if (!id) return;
+
+      if (isLongPressTriggered) {
+        e.preventDefault();
+        return;
+      }
+      onCardClick(id);
+    };
+
+    // 鼠标事件
+    grid.addEventListener('mousedown', startPress);
+    grid.addEventListener('mouseup', endPress);
+    grid.addEventListener('mouseleave', endPress);
+    grid.addEventListener('click', handleClick);
+
+    // 触摸事件
+    grid.addEventListener('touchstart', startPress, { passive: true });
+    grid.addEventListener('touchend', endPress);
+    grid.addEventListener('touchmove', endPress);
+    grid.addEventListener('touchcancel', endPress);
+  }
+
+  function updateCounts() {
+    const total = allCards.length;
+    const col = collected.size;
+    document.getElementById('countAll').textContent = total;
+    document.getElementById('countCollected').textContent = col;
+    document.getElementById('countUncollected').textContent = total - col;
+  }
+
+  function onCardClick(id) {
+    if (collected.has(id)) return;
+    openCollectModal(id);
+  }
+
+  function onLongPress(id) {
+    if (!collected.has(id)) return;
+    openUncollectModal(id);
+  }
+
+  function openCollectModal(id) {
+    pendingCardId = id;
+    pendingMode = 'collect';
+    const card = allCards.find(c => c.id === id);
+
+    document.getElementById('modalTitle').textContent = '确认收集';
+    document.getElementById('modalDesc').textContent = `确定要收集「${card.name}」吗？`;
+    document.getElementById('modalDesc').classList.add('center');
+    document.getElementById('modalContent').innerHTML = `<div class="modal-preview">${card.symbol}</div>`;
+    
+    const confirmBtn = document.getElementById('btnConfirm');
+    confirmBtn.style.display = '';
+    confirmBtn.textContent = '确认收集';
+    confirmBtn.classList.remove('danger');
+    document.getElementById('btnCancel').textContent = '取消';
+
+    document.getElementById('modalMask').classList.add('show');
+  }
+
+  function openUncollectModal(id) {
+    pendingCardId = id;
+    pendingMode = 'uncollect';
+    const card = allCards.find(c => c.id === id);
+
+    document.getElementById('modalTitle').textContent = '取消收集';
+    document.getElementById('modalDesc').textContent = `确定要取消收集「${card.name}」吗？`;
+    document.getElementById('modalDesc').classList.add('center');
+    document.getElementById('modalContent').innerHTML = `<div class="modal-preview">${card.symbol}</div>`;
+    
+    const confirmBtn = document.getElementById('btnConfirm');
+    confirmBtn.style.display = '';
+    confirmBtn.textContent = '取消收集';
+    confirmBtn.classList.add('danger');
+    document.getElementById('btnCancel').textContent = '取消';
+
+    document.getElementById('modalMask').classList.add('show');
+  }
+
+  // 单张牌状态切换，无整页重绘
+  function confirmAction() {
+    if (!pendingCardId) return;
+
+    const cardEl = document.querySelector(`.card[data-id="${pendingCardId}"]`);
+
+    if (pendingMode === 'collect') {
+      collected.add(pendingCardId);
+      if (cardEl) {
+        cardEl.classList.remove('uncollected');
+        cardEl.classList.add('collected');
+      }
+    } else {
+      collected.delete(pendingCardId);
+      if (cardEl) {
+        cardEl.classList.remove('collected');
+        cardEl.classList.add('uncollected');
+      }
+    }
+
+    saveData();
+    updateCounts();
+    closeModal();
+
+    // 仅筛选/搜索视图下，操作后牌不符合条件时才延迟重绘
+    if (currentFilter !== 'all' || searchKeyword) {
+      const isMatch = checkCardMatch(pendingCardId);
+      if (!isMatch) {
+        safeTimeout(() => renderCards(), 300);
+      }
+    }
+  }
+
+  function checkCardMatch(id) {
+    const card = allCards.find(c => c.id === id);
+    if (!card) return false;
+
+    if (currentFilter === 'collected' && !collected.has(id)) return false;
+    if (currentFilter === 'uncollected' && collected.has(id)) return false;
+
+    if (searchKeyword) {
+      const kw = searchKeyword.toLowerCase();
+      const searchText = (card.name + card.rank + (card.suitName || '')).toLowerCase();
+      if (kw === '1' && card.rank === 'A') return true;
+      if (!searchText.includes(kw)) return false;
+    }
+
+    return true;
+  }
+
+  function closeModal() {
+    document.getElementById('modalMask').classList.remove('show');
+    pendingCardId = null;
+    pendingMode = 'collect';
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+
+    renderCards();
+  }
+
+  // ========== 生成分享长图 ==========
+  function generateShareImage() {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // 画布参数
+    const padding = 32;
+    const cardW = 120;
+    const cardH = 180;
+    const gap = 16;
+    const headerH = 120;
+    const cols = 6;
+    const rows = 9;
+
+    const totalW = padding * 2 + cols * cardW + (cols - 1) * gap;
+    const totalH = padding * 2 + headerH + rows * cardH + (rows - 1) * gap;
+
+    canvas.width = totalW;
+    canvas.height = totalH;
+
+    // 绘制背景
+    const bgGradient = ctx.createLinearGradient(0, 0, 0, totalH);
+    bgGradient.addColorStop(0, '#f5f5f7');
+    bgGradient.addColorStop(1, '#e8e8ed');
+    ctx.fillStyle = bgGradient;
+    ctx.fillRect(0, 0, totalW, totalH);
+
+    // 绘制标题
+    ctx.fillStyle = '#1d1d1f';
+    ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('三角洲扑克牌收集器', padding, padding + 36);
+
+    // 绘制统计
+    const count = collected.size;
+    ctx.fillStyle = '#86868b';
+    ctx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(`已收集 ${count} / 54 张`, padding, padding + 68);
+
+    // 绘制圆角矩形辅助函数
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // 绘制每张卡牌
+    const startX = padding;
+    const startY = padding + headerH;
+
+    allCards.forEach((card, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const x = startX + col * (cardW + gap);
+      const y = startY + row * (cardH + gap);
+      const isCollected = collected.has(card.id);
+
+      // 卡牌背景
+      if (isCollected) {
+        const cardGradient = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+        cardGradient.addColorStop(0, '#ffffff');
+        cardGradient.addColorStop(1, '#f4f6f9');
+        ctx.fillStyle = cardGradient;
+      } else {
+        const cardGradient = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+        cardGradient.addColorStop(0, '#cbd5e1');
+        cardGradient.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = cardGradient;
+      }
+
+      drawRoundRect(x, y, cardW, cardH, 12);
+      ctx.fill();
+
+      // 卡牌边框高光
+      ctx.strokeStyle = isCollected ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 1;
+      drawRoundRect(x, y, cardW, cardH, 12);
+      ctx.stroke();
+
+      // 文字颜色
+      const textColor = isCollected 
+        ? (card.color === 'suit-red' || card.color === 'joker-red' ? '#ff3b30' : '#1d1d1f')
+        : '#64748b';
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 18px "Times New Roman", Georgia, serif';
+      ctx.textAlign = 'center';
+
+      if (card.type === 'joker') {
+        // 大小王
+        ctx.font = 'bold 16px "Times New Roman", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(card.rank, x + cardW / 2, y + 24);
+        
+        ctx.font = '56px sans-serif';
+        ctx.fillText(card.symbol, x + cardW / 2, y + cardH / 2 + 18);
+
+        // 底部倒转文字
+        ctx.save();
+        ctx.translate(x + cardW / 2, y + cardH - 24);
+        ctx.rotate(Math.PI);
+        ctx.font = 'bold 16px "Times New Roman", Georgia, serif';
+        ctx.fillText(card.rank, 0, 0);
+        ctx.restore();
+      } else {
+        // 普通牌
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+        ctx.fillText(card.rank, x + cardW / 2, y + 24);
+        
+        ctx.font = '22px sans-serif';
+        ctx.fillText(card.suitSymbol, x + cardW / 2, y + 48);
+
+        // 中间大花色
+        ctx.font = '64px sans-serif';
+        ctx.fillText(card.suitSymbol, x + cardW / 2, y + cardH / 2 + 20);
+
+        // 底部倒转文字
+        ctx.save();
+        ctx.translate(x + cardW / 2, y + cardH - 48);
+        ctx.rotate(Math.PI);
+        ctx.font = '22px sans-serif';
+        ctx.fillText(card.suitSymbol, 0, 0);
+        ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+        ctx.fillText(card.rank, 0, 24);
+        ctx.restore();
+      }
+    });
+
+    // 生成图片并下载
+    const link = document.createElement('a');
+    link.download = '扑克牌收集进度.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    showToast('长图已保存');
+  }
+
+  function init() {
+    loadData();
+    renderCards();
+    initCardEvents(); // 仅初始化一次事件委托
+    updateCounts();
+
+    // 筛选按钮
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+      btn.addEventListener('click', () => setFilter(btn.dataset.filter));
+    });
+
+    // 搜索
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchKeyword = e.target.value.trim();
+      renderCards();
+    });
+
+    // 弹窗按钮
+    document.getElementById('btnCancel').addEventListener('click', closeModal);
+    document.getElementById('btnConfirm').addEventListener('click', confirmAction);
+    document.getElementById('modalMask').addEventListener('click', e => {
+      if (e.target.id === 'modalMask') closeModal();
+    });
+
+    // 分享按钮
+    document.getElementById('shareBtn').addEventListener('click', generateShareImage);
+  }
+
+  init();
+</script>
+
+</body>
+</html>
